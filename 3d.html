@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cylinder Edge Marquee</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  /* ===== Scene setup ===== */
+  .cylinder-wrapper {
+    perspective: 1200px;
+    overflow: hidden;
+    width: 100%;
+    height: 400px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #111;
+  }
+
+  /* ===== Track animation ===== */
+  .cylinder-track {
+    display: flex;
+    gap: 2rem;
+    animation: scroll 25s linear infinite;
+    transform-style: preserve-3d;
+  }
+
+  @keyframes scroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+
+  /* ===== Image style ===== */
+  .cylinder-track img {
+    width: 320px;
+    height: 380px;
+    object-fit: cover;
+    border-radius: 1rem;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+    transition: transform 0.3s ease;
+    transform-origin: center center;
+  }
+
+  /* ====== Barrel / outer-cylinder curvature ======
+     These angles simulate the outer curve of a partial cylinder.
+     Center items stay flat; edges tilt backward.
+  */
+  .cylinder-track img:nth-child(1),
+  .cylinder-track img:nth-child(2),
+  .cylinder-track img:nth-child(3) {
+    transform: rotateY(25deg) translateZ(-250px);
+  }
+
+  .cylinder-track img:nth-child(4),
+  .cylinder-track img:nth-child(5) {
+    transform: rotateY(15deg) translateZ(-120px);
+  }
+
+  .cylinder-track img:nth-last-child(1),
+  .cylinder-track img:nth-last-child(2),
+  .cylinder-track img:nth-last-child(3) {
+    transform: rotateY(-25deg) translateZ(-250px);
+  }
+
+  .cylinder-track img:nth-last-child(4),
+  .cylinder-track img:nth-last-child(5) {
+    transform: rotateY(-15deg) translateZ(-120px);
+  }
+</style>
+</head>
+<body class="bg-neutral-900">
+
+  <div class="cylinder-wrapper">
+    <div class="cylinder-track">
+      <!-- duplicate image set for seamless loop -->
+      <img src="https://picsum.photos/id/1005/600/400" alt="">
+      <img src="https://picsum.photos/id/1011/600/400" alt="">
+      <img src="https://picsum.photos/id/1012/600/400" alt="">
+      <img src="https://picsum.photos/id/1013/600/400" alt="">
+      <img src="https://picsum.photos/id/1015/600/400" alt="">
+      <img src="https://picsum.photos/id/1016/600/400" alt="">
+      <img src="https://picsum.photos/id/1018/600/400" alt="">
+      <img src="https://picsum.photos/id/1019/600/400" alt="">
+      <img src="https://picsum.photos/id/1020/600/400" alt="">
+      <img src="https://picsum.photos/id/1005/600/400" alt="">
+      <img src="https://picsum.photos/id/1011/600/400" alt="">
+      <img src="https://picsum.photos/id/1012/600/400" alt="">
+    </div>
+  </div>
+
+</body>
+</html>

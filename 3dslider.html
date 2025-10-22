@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #ffffff;
+      }
+      #carousel3d {
+        width: 100%;
+        height: 500px;
+        position: relative;
+        overflow: hidden;
+        transform: rotate(-2deg);
+        -webkit-transform: rotate(-2deg);
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #carousel3d:hover #dragHint {
+        opacity: 1;
+      }
+      #carousel3d {
+        cursor: grab;
+      }
+
+      #carousel3d.dragging {
+        cursor: grabbing;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="carousel3d"></div>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+
+    <script>
+      // === CONFIGURATION ===
+      const IMAGE_URLS = [
+        "https://picsum.photos/id/1003/600/400",
+        "https://picsum.photos/id/1011/600/400",
+        "https://picsum.photos/id/1015/600/400",
+        "https://picsum.photos/id/1021/600/400",
+        "https://picsum.photos/id/1033/600/400",
+        "https://picsum.photos/id/1045/600/400",
+        "https://picsum.photos/id/1050/600/400",
+        "https://picsum.photos/id/1057/600/400",
+        "https://picsum.photos/id/1062/600/400",
+        "https://picsum.photos/id/1069/600/400",
+        "https://picsum.photos/id/1074/600/400",
+        "https://picsum.photos/id/1084/600/400",
+        "https://picsum.photos/id/1080/600/400",
+        "https://picsum.photos/id/1081/600/400",
+        "https://picsum.photos/id/1082/600/400",
+        "https://picsum.photos/id/1083/600/400",
+        "https://picsum.photos/id/1085/600/400",
+        "https://picsum.photos/id/1089/600/400",
+        "https://picsum.photos/id/109/600/400",
+        "https://picsum.photos/id/110/600/400",
+        
+      ];
+
+      const ROTATION_SPEED = 0.001;
+      const AUTO_DIRECTION = -1;
+
+      const VISIBLE_ARC = Math.PI * 2;
+      const THETA_FRONT_OFFSET = -Math.PI / 2;
+      const EDGE_FADE_WIDTH = Math.PI * 0;
+
+      const USE_CURVED_SLICES = true;
+      // Marquee settings
+      const BUFFER_SLOTS = 12;
+      const SHOW_FULL_RING = false;
+
+      const IMAGE_HEIGHT_PX = 50;
+      const scene = new THREE.Scene();
+      const container = document.getElementById("carousel3d");
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        container.clientWidth / container.clientHeight,
+        0.1,
+        1000
+      );
+      camera.position.z = 0.5;
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        alpha: true,
+      });
+      renderer.setPixelRatio(window.devicePixelRatio);
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+      renderer.domElement.style.touchAction = "none";
+
+      // lighting
+      const light = new THREE.AmbientLight(0xffffff, 0.6);
+      scene.add(light);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+      dirLight.position.set(5, 5, 5);
+      scene.add(dirLight);
+
+      const loader = new THREE.TextureLoader();
+      const group = new THREE.Group();
+      scene.add(group);
+
+      const radius = 6; // cylinder radius
+      const imageCount = IMAGE_URLS.length;
+      const angleStep = (Math.PI * 1) / imageCount;
+      let cylinderHeight = 0.9;
+      const segmentFraction = 0.75;
+      const radialSegments = 12;
+      const segmentAngle = 2 * Math.atan(cylinderHeight / (2 * radius));
+
+      camera.position.z = radius * 1.2;
+
+      //cylinderHeight
+      function computeCylinderHeightPxToWorld(targetPx) {
+        const fovRad = (camera.fov * Math.PI) / 180;
+        const visibleWorldHeight = 2 * Math.tan(fovRad / 2) * camera.position.z;
+        const pxToWorld = visibleWorldHeight / container.clientHeight;
+        return pxToWorld * targetPx;
+      }
+
+      cylinderHeight = computeCylinderHeightPxToWorld(IMAGE_HEIGHT_PX);
+
+      for (let i = 0; i < imageCount; i++) {
+        const url = IMAGE_URLS[i];
+        const baseAngle = i * angleStep;
+        loader.load(url, (texture) => {
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.anisotropy = Math.min(
+            16,
+            renderer.capabilities.getMaxAnisotropy()
+          );
+
+          let geometry;
+          let material;
+
+          if (USE_CURVED_SLICES) {
+            const thetaStart = baseAngle - segmentAngle / 1;
+            geometry = new THREE.CylinderGeometry(
+              radius,
+              radius,
+              cylinderHeight,
+              radialSegments,
+              1,
+              true,
+              thetaStart,
+              segmentAngle
+            );
+            material = new THREE.MeshStandardMaterial({
+              map: texture,
+              roughness: 0.0,
+              metalness: 0.0,
+              side: THREE.FrontSide,
+              transparent: true,
+              opacity: 1,
+            });
+          } else {
+            const aspect = texture.image
+              ? texture.image.width / texture.image.height
+              : 1.5;
+            const imgHeight = cylinderHeight;
+            const imgWidth = imgHeight * aspect * 0.5;
+            geometry = new THREE.PlaneGeometry(imgWidth, imgHeight);
+            material = new THREE.MeshStandardMaterial({
+              map: texture,
+              roughness: 0.0,
+              metalness: 0.0,
+              side: THREE.DoubleSide,
+              transparent: true,
+              opacity: 1,
+            });
+          }
+          const mesh = new THREE.Mesh(geometry, material);
+          mesh.userData.thetaCenter = baseAngle;
+          group.add(mesh);
+        });
+      }
+
+      // === ANIMATION LOOP ===
+      let isPointerDown = false;
+      let lastX = 0;
+      let velocity = 0;
+      let marqueeOffset = 0;
+      const DRAG_SENSITIVITY = 0.001;
+      const FRICTION = 0.004;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const spin = isPointerDown ? 0 : AUTO_DIRECTION * ROTATION_SPEED;
+        group.rotation.y += spin + velocity;
+        velocity *= FRICTION;
+        if (Math.abs(velocity) < 0.00001) velocity = 0;
+        const halfArc = VISIBLE_ARC / 0.2;
+        for (let i = 0; i < group.children.length; i++) {
+          const child = group.children[i];
+          const worldTheta =
+            child.userData.thetaCenter + group.rotation.y + THETA_FRONT_OFFSET;
+          const wrapped = ((worldTheta + Math.PI) % (Math.PI * 2)) - Math.PI;
+          const inside = Math.abs(wrapped) <= halfArc + segmentAngle / 2;
+          child.visible = inside;
+          const distToEdge = halfArc - Math.abs(wrapped);
+          const t = Math.max(0, Math.min(1, distToEdge / EDGE_FADE_WIDTH));
+          if (child.material) child.material.opacity = t;
+        }
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        const newHeight = computeCylinderHeightPxToWorld(250);
+        const scaleY = newHeight / cylinderHeight;
+        group.scale.y *= scaleY;
+        cylinderHeight = newHeight;
+      });
+
+      // === DRAG CONTROLS ===
+      renderer.domElement.addEventListener("pointermove", (e) => {
+        if (!isPointerDown) return;
+        const dx = e.clientX - lastX;
+        lastX = e.clientX;
+        velocity = -dx * -0.00005;
+        group.rotation.y += velocity;
+      });
+
+      renderer.domElement.addEventListener("pointerdown", (e) => {
+        isPointerDown = true;
+        lastX = e.clientX;
+        container.classList.add("dragging"); 
+      });
+
+      function endDrag() {
+        isPointerDown = false;
+        container.classList.remove("dragging"); 
+      }
+      renderer.domElement.addEventListener("pointerup", endDrag);
+      renderer.domElement.addEventListener("pointerleave", endDrag);
+      renderer.domElement.addEventListener("pointercancel", endDrag);
+    </script>
+  </body>
+</html>

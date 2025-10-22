@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>3D Curved Cylinder Carousel</title>
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #000;
+  }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+
+<script>
+// === CONFIGURATION ===
+const IMAGE_URLS = [
+  'https://picsum.photos/id/1003/600/400',
+  'https://picsum.photos/id/1011/600/400',
+  'https://picsum.photos/id/1015/600/400',
+  'https://picsum.photos/id/1021/600/400',
+  'https://picsum.photos/id/1033/600/400',
+  'https://picsum.photos/id/1045/600/400',
+  'https://picsum.photos/id/1050/600/400'
+];
+
+// speed of rotation
+const ROTATION_SPEED = 0.003;
+
+// === THREE.JS SETUP ===
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+camera.position.z = 6;
+
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+// lighting
+const light = new THREE.AmbientLight(0xffffff, 0.6);
+scene.add(light);
+const dirLight = new THREE.DirectionalLight(0xffffff, 0.9);
+dirLight.position.set(5, 5, 5);
+scene.add(dirLight);
+
+// === LOAD IMAGES ===
+const loader = new THREE.TextureLoader();
+const group = new THREE.Group();
+scene.add(group);
+
+const radius = 6; // cylinder radius
+const imageCount = IMAGE_URLS.length;
+const angleStep = (Math.PI * 2) / imageCount;
+const cylinderHeight = 3.5; // vertical size of each image segment
+const segmentFraction = 0.72; // 0-1 portion of each slot used by an image (adds gap)
+const radialSegments = 4; // smoothness of curvature
+const segmentAngle = angleStep * segmentFraction;
+
+// place camera outside the cylinder for viewing the outer surface
+camera.position.z = radius * 1.5;
+
+IMAGE_URLS.forEach((url, i) => {
+  loader.load(url, (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+
+    // thetaStart chosen so the image is centered in its slot
+    const thetaStart = i * angleStep - (segmentAngle / 2);
+    const geometry = new THREE.CylinderGeometry(
+      radius,                  // radiusTop
+      radius,                  // radiusBottom
+      cylinderHeight,          // height
+      radialSegments,          // radialSegments for curvature
+      1,                       // heightSegments
+      true,                    // openEnded (no caps)
+      thetaStart,              // thetaStart
+      segmentAngle             // thetaLength (how wide the slice is)
+    );
+
+    const material = new THREE.MeshStandardMaterial({
+      map: texture,
+      roughness: 0.85,
+      metalness: 0.0,
+      side: THREE.FrontSide
+    });
+
+    const mesh = new THREE.Mesh(geometry, material);
+    group.add(mesh);
+  });
+});
+
+// === ANIMATION LOOP ===
+function animate() {
+  requestAnimationFrame(animate);
+  group.rotation.y += ROTATION_SPEED; // auto rotation
+  renderer.render(scene, camera);
+}
+animate();
+
+// === HANDLE RESIZE ===
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+
+</body>
+</html>
+`
